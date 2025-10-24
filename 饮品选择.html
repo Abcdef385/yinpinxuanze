@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>平价饮料智能推荐</title>
+    <style>
+        :root {
+            --price1: #4CAF50; /* 5元内-绿 */
+            --price2: #FFC107; /* 8元内-黄 */
+            --price3: #F44336; /* 10元内-红 */
+            --bg: #F5F7FA;
+            --card: #FFFFFF;
+            --active-border: #409EFF;
+        }
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "微软雅黑", sans-serif;
+        }
+        body {
+            background: var(--bg);
+            padding: 20px;
+            min-height: 100vh;
+            touch-action: manipulation; /* 优化移动端点击 */
+        }
+        .container {
+            max-width: 450px;
+            margin: 0 auto;
+            background: var(--card);
+            border-radius: 12px;
+            box-shadow: 0 3px 15px rgba(0,0,0,0.05);
+            padding: 25px;
+        }
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 22px;
+        }
+        .section {
+            margin-bottom: 25px;
+        }
+        .section-title {
+            font-size: 16px;
+            color: #666;
+            margin-bottom: 15px;
+        }
+        /* 价格按钮（可点击切换） */
+        .price-btns {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .price-btn {
+            flex: 1;
+            padding: 12px 0;
+            border: none;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: 500;
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s;
+            opacity: 0.7; /* 未选中状态 */
+        }
+        .price-btn.active {
+            opacity: 1; /* 选中状态高亮 */
+            box-shadow: 0 3px 8px rgba(0,0,0,0.15);
+            transform: translateY(-1px);
+        }
+        .price1 { background: var(--price1); }
+        .price2 { background: var(--price2); }
+        .price3 { background: var(--price3); }
+        /* 目的卡片（可点击切换） */
+        .purpose-cards {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+        .purpose-card {
+            background: #F9FAFB;
+            border: 2px solid #EEE;
+            border-radius: 8px;
+            padding: 15px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .purpose-card.active {
+            border-color: var(--active-border);
+            background: #E6F7FF;
+            box-shadow: 0 2px 6px rgba(64,158,255,0.1);
+        }
+        .purpose-icon {
+            font-size: 22px;
+            margin-bottom: 8px;
+            color: var(--active-border);
+        }
+        .purpose-name {
+            font-size: 14px;
+            color: #333;
+        }
+        /* 生成推荐按钮（点击生效） */
+        .submit-btn {
+            width: 100%;
+            padding: 14px 0;
+            background: var(--active-border);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 500;
+            cursor: pointer;
+            margin-bottom: 20px;
+            transition: background 0.3s;
+        }
+        .submit-btn:hover {
+            background: #3a8ee6;
+        }
+        .submit-btn:disabled {
+            background: #a0cfff;
+            cursor: not-allowed;
+        }
+        /* 结果页样式 */
+        .result-header {
+            font-size: 16px;
+            color: #333;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #EEE;
+        }
+        .drink-card {
+            background: #F9FAFB;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 15px;
+            transition: box-shadow 0.3s;
+        }
+        .drink-card:hover {
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+        .drink-name {
+            font-size: 16px;
+            color: #333;
+            margin-bottom: 5px;
+        }
+        .drink-price {
+            font-size: 13px;
+            color: #666;
+            margin-bottom: 8px;
+        }
+        .drink-desc {
+            font-size: 14px;
+            color: #666;
+            line-height: 1.5;
+        }
+        /* 重新选择按钮 */
+        .back-btn {
+            width: 100%;
+            padding: 12px 0;
+            background: #EEE;
+            color: #666;
+            border: none;
+            border-radius: 8px;
+            font-size: 15px;
+            cursor: pointer;
+            transition: background 0.3s;
+            margin-top: 10px;
+        }
+        .back-btn:hover {
+            background: #e0e0e0;
+        }
+        /* 无结果提示 */
+        .no-result {
+            text-align: center;
+            padding: 30px 0;
+            color: #999;
+            font-size: 15px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 选择页（默认显示） -->
+        <div id="select-page">
+            <h1>平价饮料智能推荐</h1>
+            
+            <!-- 价格区间选择 -->
+            <div class="section">
+                <div class="section-title">选择价格区间</div>
+                <div class="price-btns">
+                    <button class="price-btn price1" data-price="5">5元内</button>
+                    <button class="price-btn price2" data-price="8">8元内</button>
+                    <button class="price-btn price3" data-price="10">10元内</button>
+                </div>
+            </div>
+
+            <!-- 饮用目的选择 -->
+            <div class="section">
+                <div class="section-title">选择饮用目的</div>
+                <div class="purpose-cards">
+                    <div class="purpose-card" data-purpose="解渴">
+                        <div class="purpose-icon">💧</div>
+                        <div class="purpose-name">解渴</div>
+                    </div>
+                    <div class="purpose-card" data-purpose="提神">
+                        <div class="purpose-icon">☕</div>
+                        <div class="purpose-name">提神</div>
+                    </div>
+                    <div class="purpose-card" data-purpose="解腻">
+                        <div class="purpose-icon">🥢</div>
+                        <div class="purpose-name">解腻</div>
+                    </div>
+                    <div class="purpose-card" data-purpose="补能">
+                        <div class="purpose-icon">⚡</div>
+                        <div class="purpose-name">补充能量</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 生成推荐按钮（未选完时禁用） -->
+            <button class="submit-btn" id="submit-btn" disabled>生成推荐</button>
+        </div>
+
+        <!-- 结果页（默认隐藏） -->
+        <div id="result-page" style="display: none;">
+            <h1>饮料推荐结果</h1>
+            <div class="result-header" id="result-header"></div>
+            <div id="drink-list"></div>
+            <button class="back-btn" id="back-btn">重新选择</button>
+        </div>
+    </div>
+
+    <script>
+        // 1. 核心变量：存储用户选择
+        let selectedPrice = null; // 选中的价格（5/8/10）
+        let selectedPurpose = null; // 选中的目的（解渴/提神/解腻/补能）
+
+        // 2. 饮料数据库（按价格+目的分类）
+        const drinkDB = [
+            // 5元内
+            { price: 5, purpose: "解渴", name: "农夫山泉（天然水）", priceDesc: "2元/550ml", desc: "零添加天然水，口感清爽，快速补水，便利店/超市随处可买" },
+            { price: 5, purpose: "解渴", name: "冰露矿泉水", priceDesc: "1元/550ml", desc: "超平价基础款，纯粹解渴，适合日常囤货" },
+            { price: 5, purpose: "提神", name: "雀巢咖啡（原味）", priceDesc: "4元/200ml", desc: "含咖啡因，基础提神效果，口感微苦，搭配早餐或工作间隙" },
+            { price: 5, purpose: "解腻", name: "康师傅冰红茶", priceDesc: "3.5元/500ml", desc: "柠檬味酸甜口感，解腻性价比高，搭配火锅、油炸食品绝配" },
+            { price: 5, purpose: "补能", name: "脉动（青柠味）", priceDesc: "4.5元/600ml", desc: "低糖含电解质，补充水分同时补能量，适合轻度运动后" },
+            
+            // 8元内
+            { price: 8, purpose: "解渴", name: "屈臣氏苏打水（原味）", priceDesc: "5元/400ml", desc: "气泡清爽无负担，解渴同时中和口中异味，适合夏天" },
+            { price: 8, purpose: "解渴", name: "元气森林（白桃味气泡水）", priceDesc: "6元/480ml", desc: "0糖0卡，白桃清香浓郁，清爽解渴还不胖" },
+            { price: 8, purpose: "提神", name: "红牛（经典款）", priceDesc: "6.5元/250ml", desc: "含牛磺酸+咖啡因，强效抗疲劳，学习/加班熬夜必备" },
+            { price: 8, purpose: "解腻", name: "水溶C100（柠檬味）", priceDesc: "5.5元/445ml", desc: "含维生素C，酸甜度适中，解腻又补充营养" },
+            { price: 8, purpose: "补能", name: "宝矿力水特（迷你款）", priceDesc: "7元/350ml", desc: "专业运动电解质水，快速补充能量和水分，运动后首选" },
+            
+            // 10元内
+            { price: 10, purpose: "解渴", name: "依云矿泉水（小瓶）", priceDesc: "9元/330ml", desc: "高端天然矿泉水，口感柔和细腻，适合追求品质的解渴需求" },
+            { price: 10, purpose: "解渴", name: "三得利沁柠水", priceDesc: "7.5元/550ml", desc: "淡淡柠檬香+清甜，解渴不齁甜，常温/冰镇都好喝" },
+            { price: 10, purpose: "提神", name: "星巴克星冰乐（香草味）", priceDesc: "9.5元/281ml", desc: "咖啡+奶味融合，口感丝滑，提神同时兼顾适口性" },
+            { price: 10, purpose: "解腻", name: "汇源100%橙汁（小盒）", priceDesc: "8元/200ml", desc: "纯果汁无添加，酸甜浓郁，解腻还能补充维生素" },
+            { price: 10, purpose: "补能", name: "佳得乐（橙味）", priceDesc: "8.5元/600ml", desc: "运动专用补能饮料，含电解质和糖分，高强度运动后快速恢复" }
+        ];
+
+        // 3. 元素获取
+        const selectPage = document.getElementById("select-page");
+        const resultPage = document.getElementById("result-page");
+        const submitBtn = document.getElementById("submit-btn");
+        const backBtn = document.getElementById("back-btn");
+        const priceBtns = document.querySelectorAll(".price-btn");
+        const purposeCards = document.querySelectorAll(".purpose-card");
+        const resultHeader = document.getElementById("result-header");
+        const drinkList = document.getElementById("drink-list");
+
+        // 4. 价格按钮点击事件（单选）
+        priceBtns.forEach(btn => {
+            btn.addEventListener("click", () => {
+                // 移除所有价格按钮的选中状态
+                priceBtns.forEach(b => b.classList.remove("active"));
+                // 给当前点击的按钮添加选中状态
+                btn.classList.add("active");
+                // 存储选中的价格（转成数字）
+                selectedPrice = parseInt(btn.dataset.price);
+                // 检查是否已选完，启用/禁用生成按钮
+                checkSelectComplete();
+            });
+        });
+
+        // 5. 目的卡片点击事件（单选）
+        purposeCards.forEach(card => {
+            card.addEventListener("click", () => {
+                // 移除所有目的卡片的选中状态
+                purposeCards.forEach(c => c.classList.remove("active"));
+                // 给当前点击的卡片添加选中状态
+                card.classList.add("active");
+                // 存储选中的目的
+                selectedPurpose = card.dataset.purpose;
+                // 检查是否已选完，启用/禁用生成按钮
+                checkSelectComplete();
+            });
+        });
+
+        // 6. 检查是否选完价格和目的（启用生成按钮）
+        function checkSelectComplete() {
+            if (selectedPrice !== null && selectedPurpose !== null) {
+                submitBtn.disabled = false; // 选完启用
+            } else {
+                submitBtn.disabled = true; // 没选完禁用
+            }
+        }
+
+        // 7. 生成推荐按钮点击事件（跳转结果页）
+        submitBtn.addEventListener("click", () => {
+            // 筛选饮料：价格<=选中价格 + 目的匹配
+            const filteredDrinks = drinkDB.filter(drink => {
+                return drink.price <= selectedPrice && drink.purpose === selectedPurpose;
+            });
+
+            // 渲染结果页标题
+            resultHeader.innerHTML = `已为你筛选：${selectedPrice}元内 · ${selectedPurpose}类饮料`;
+
+            // 渲染饮料列表
+            if (filteredDrinks.length > 0) {
+                let drinkHtml = "";
+                filteredDrinks.forEach(drink => {
+                    drinkHtml += `
+                        <div class="drink-card">
+                            <div class="drink-name">${drink.name}</div>
+                            <div class="drink-price">参考价格：${drink.priceDesc}</div>
+                            <div class="drink-desc">${drink.desc}</div>
+                        </div>
+                    `;
+                });
+                drinkList.innerHTML = drinkHtml;
+            } else {
+                // 无结果提示
+                drinkList.innerHTML = '<div class="no-result">暂无匹配饮料，可尝试更换筛选条件~</div>';
+            }
+
+            // 切换页面：隐藏选择页，显示结果页
+            selectPage.style.display = "none";
+            resultPage.style.display = "block";
+        });
+
+        // 8. 重新选择按钮点击事件（返回选择页）
+        backBtn.addEventListener("click", () => {
+            // 重置选择状态
+            selectedPrice = null;
+            selectedPurpose = null;
+            priceBtns.forEach(b => b.classList.remove("active"));
+            purposeCards.forEach(c => c.classList.remove("active"));
+            submitBtn.disabled = true;
+
+            // 切换页面：隐藏结果页，显示选择页
+            resultPage.style.display = "none";
+            selectPage.style.display = "block";
+        });
+    </script>
+</body>
+</html>
